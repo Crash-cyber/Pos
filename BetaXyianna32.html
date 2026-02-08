@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Café Counter System</title>
+<style>
+:root{
+  --accent:#4caf50;
+  --light:#f5f5f5;
+  --panel:#fff;
+  --title-bg:#e0e0e0;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI, Helvetica, Arial, sans-serif;background:var(--light)}
+nav{
+  display:flex;gap:12px;align-items:center;
+  background: purple;padding:.6rem 1rem;position:sticky;top:0;z-index:10;
+}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:.2rem .5rem;border-radius:6px;cursor:pointer}
+nav a.active{background:var(--accent)}
+.main{display:flex;gap:20px;padding:18px}
+.menu-column{
+  flex:3;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:18px;
+}
+.side-column{
+  flex:1;
+  display:flex;flex-direction:column;gap:18px;max-height:calc(100vh - 110px);
+}
+.side-box{
+  background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.06);overflow:auto;
+}
+.section{background:var(--panel);border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.section h3{margin:0;padding:8px 10px;font-size:1rem;background:var(--title-bg);border-radius:12px 12px 0 0}
+.section-content{padding:12px}
+.item-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.name{font-weight:600}
+.btn{padding:6px 10px;border:none;border-radius:20px;background:var(--accent);color:#fff;cursor:pointer;font-size:.9rem}
+.btn:hover{background:#43a047}
+.addon{background:#ff9800;padding:4px 8px;border-radius:14px;font-size:.8rem;margin:3px}
+.grid-block{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.order-card{background:#fafafa;border-radius:10px;padding:8px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.order-card ul{padding-left:18px;margin:6px 0;font-size:.9rem}
+.done-btn{width:100%;background:var(--accent);color:#fff;padding:8px;border:none;border-radius:8px;margin-top:10px;cursor:pointer}
+.small-btn{padding:5px 8px;border-radius:6px;border:none;cursor:pointer;color:#fff}
+.save-btn{background:#2196f3}
+.remove-btn{background:#e53935}
+.cancel-item{background:#e53935;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:12px;margin-left:6px}
+#pending-page,#sales-log{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:18px}
+.sale-card{background:var(--panel);border-radius:10px;padding:10px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+.status-text{color:green;font-size:.9rem;margin-top:4px}
+</style>
+</head>
+<body>
+
+<nav>
+  <a id="nav-counter" class="active" onclick="showSection('counter')">Counter</a>
+  <a id="nav-pending" onclick="showSection('pendingPage')">Order Pending</a>
+  <a id="nav-sales" onclick="showSection('sales')">Sales Log</a>
+</nav>
+
+<!-- COUNTER -->
+<div id="counter" class="main">
+  <div class="menu-column">
+    <div class="section"><h3>Milkshake</h3><div class="section-content" id="milkshake"></div></div>
+    <div class="section"><h3>Non-Coffee</h3><div class="section-content" id="noncoffee"></div><h3>Fries</h3><div class="section-content" id="fries"></div></div>
+    <div class="section"><h3>Coffee</h3><div class="section-content" id="coffee"></div></div>
+    <div class="section"><h3>Fruit Soda</h3><div class="section-content" id="fruitsoda"></div></div>
+    <div class="section"><h3>Hotdogs</h3><div class="section-content" id="hotdogs"></div></div>
+    <div class="section"><h3>Frappey</h3><div class="section-content" id="frappey"></div></div>
+    <div class="section"><h3>Waffles</h3><div class="section-content" id="waffles"></div></div>
+    <div class="section"><h3>Samyang & Add-ons</h3><div class="section-content" id="samyang"></div></div>
+    <div class="section"><h3>Ice Cream</h3><div class="section-content" id="icecream"></div></div>
+  </div>
+
+  <div class="side-column">
+    <div class="side-box">
+      <h3 style="margin:0 0 8px 0">Current Order</h3>
+      <div id="current-pending"></div>
+      <p><strong>Total:</strong> ₱<span id="current-total">0</span></p>
+      <button id="finishBtn" class="done-btn">Finish Order</button>
+      <div id="statusMsg" class="status-text"></div>
+    </div>
+    <div class="side-box">
+      <h3 style="margin:0 0 8px 0">Order History</h3>
+      <div id="history-grid" class="grid-block"></div>
+    </div>
+  </div>
+</div>
+
+<div id="pendingPage" style="display:none">
+  <h2 style="padding:18px 18px 0 18px">Order Pending — Focus Mode</h2>
+  <div id="pending-page"></div>
+</div>
+
+<div id="sales" style="display:none">
+  <h2 style="padding:18px 18px 0 18px;display:flex;justify-content:space-between;align-items:center">
+    <span>Sales Log</span>
+    <button id="clearAllBtn" class="small-btn remove-btn">Clear All</button>
+  </h2>
+  <div id="sales-log"></div>
+</div>
+
+<script>
+const milkshake=[{name:"Mango Graham"},{name:"Chocolatey"},{name:"Cookies Tornado"},{name:"Ube Cloud"},{name:"Berry Eclipse"}];
+const noncoffee=[{name:"Dark Cocoa",price:59},{name:"Milo Drink",price:59},{name:"Milk Oreo",price:59}];
+const fries=[{name:"Solo Fries",price:40},{name:"Overload Fries",price:95}];
+const coffee=[{name:"Iced Caramel Macchiatto",price:79},{name:"Salted Caramel",price:79},{name:"Dark Mocha",price:79},{name:"White Chocolate Mocha",price:79},{name:"Spanish Latte",price:79},{name:"Biscoff Latte",price:89}];
+const fruitsoda=[{name:"Magic Potion"},{name:"Azulre Glimmer"},{name:"Purple Galaxy"},{name:"Feiry Sparkle"},{name:"Emerald Glitz"}];
+const hotdogs=[{name:"Overload Hotdog",price:50},{name:"Cheesy Hotdog",price:39},{name:"Regular Hotdog",price:35},{name:"Sizzle Hotdog",price:20}];
+const frappey=[{name:"Chuckie Float",sizes:[{label:"12oz",p:35},{label:"16oz",p:45}]},{name:"Coke Float",sizes:[{label:"12oz",p:29},{label:"16oz",p:39}]}];
+const waffles=[{name:"Caramel Spread",price:50},{name:"Nutella Spread",price:55},{name:"Cookies & Cream",price:55},{name:"Banana Nutella",price:65},{name:"Biscoff Cream",price:65},{name:"Biscoff Dreamy Bliss",price:75}];
+const samyang=[{name:"Spicy Plain",price:109},{name:"Cheesy Spicy",price:125},{name:"Cheesy w/ Fries",price:165}];
+const addons=[{name:"Egg",price:15},{name:"Spam",price:35},{name:"Nori",price:25},{name:"ALL",price:65}];
+const icecream=[{name:"Ice Cream",price:10}];
+
+let currentOrder=[];
+let pendingOrders=JSON.parse(localStorage.getItem("pendingOrders"))||[];
+let salesOrders=JSON.parse(localStorage.getItem("salesLog"))||[];
+
+function escapeHtml(t){return t.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]))}
+
+function renderMenus(){
+  const mk=document.getElementById("milkshake");
+  mk.innerHTML=milkshake.map(m=>`<div class="item-row"><div>${m.name}</div><div><button class="btn" data-name="${m.name} 12oz" data-price="35">12oz ₱35</button><button class="btn" data-name="${m.name} 16oz" data-price="55">16oz ₱55</button></div></div>`).join("");
+  document.getElementById("noncoffee").innerHTML=noncoffee.map(i=>`<div class="item-row"><div>${i.name}</div><button class="btn" data-name="${i.name}" data-price="${i.price}">₱${i.price}</button></div>`).join("");
+  document.getElementById("fries").innerHTML=fries.map(i=>`<div class="item-row"><div>${i.name}</div><button class="btn" data-name="${i.name}" data-price="${i.price}">₱${i.price}</button></div>`).join("");
+  document.getElementById("coffee").innerHTML=coffee.map(i=>`<div class="item-row"><div>${i.name}</div><button class="btn" data-name="${i.name}" data-price="${i.price}">₱${i.price}</button></div>`).join("");
+  document.getElementById("fruitsoda").innerHTML=fruitsoda.map(f=>`<div class="item-row"><div>${f.name}</div><div><button class="btn" data-name="${f.name} 12oz" data-price="30">12oz ₱30</button><button class="btn" data-name="${f.name} 16oz" data-price="40">16oz ₱40</button></div></div>`).join("");
+  document.getElementById("hotdogs").innerHTML=hotdogs.map(h=>`<div class="item-row"><div>${h.name}</div><button class="btn" data-name="${h.name}" data-price="${h.price}">₱${h.price}</button></div>`).join("");
+  document.getElementById("frappey").innerHTML=frappey.map(f=>`<div class="item-row"><div>${f.name}</div><div>${f.sizes.map(s=>`<button class="btn" data-name="${f.name} ${s.label}" data-price="${s.p}">${s.label} ₱${s.p}</button>`).join("")}</div></div>`).join("");
+  document.getElementById("waffles").innerHTML=waffles.map(i=>`<div class="item-row"><div>${i.name}</div><button class="btn" data-name="${i.name}" data-price="${i.price}">₱${i.price}</button></div>`).join("");
+  document.getElementById("samyang").innerHTML=samyang.map(s=>`<div class="item-row"><div>${s.name}</div><button class="btn" data-name="${s.name}" data-price="${s.price}">₱${s.price}</button></div>`).join("")+`<div><strong>Add-ons</strong><br>${addons.map(a=>`<button class="btn addon" data-name="${a.name}" data-price="${a.price}">${a.name} ₱${a.price}</button>`).join("")}</div>`;
+  document.getElementById("icecream").innerHTML=icecream.map(i=>`<div class="item-row"><div>${i.name}</div><button class="btn" data-name="${i.name}" data-price="${i.price}">₱${i.price}</button></div>`).join("");
+}
+renderMenus();
+
+document.body.addEventListener("click",e=>{
+  if(e.target.classList.contains("btn")){
+    const name=e.target.dataset.name,price=parseFloat(e.target.dataset.price);
+    currentOrder.push({name,price});
+    renderCurrent();
+  }
+});
+
+function renderCurrent(){
+  const div=document.getElementById("current-pending");
+  let total=0;
+  div.innerHTML=currentOrder.map((item,i)=>{
+    total+=item.price;
+    return `<div>${escapeHtml(item.name)} - ₱${item.price} <button class="cancel-item" data-index="${i}">x</button></div>`;
+  }).join("");
+  document.getElementById("current-total").textContent=total;
+}
+document.getElementById("current-pending").addEventListener("click",e=>{
+  if(e.target.classList.contains("cancel-item")){
+    const idx=parseInt(e.target.dataset.index);
+    currentOrder.splice(idx,1);
+    renderCurrent();
+  }
+});
+
+document.getElementById("finishBtn").onclick=()=>{
+  if(!currentOrder.length)return;
+  const order={items:[...currentOrder],total:currentOrder.reduce((a,b)=>a+b.price,0),time:new Date().toLocaleString()};
+  pendingOrders.push(order);
+  localStorage.setItem("pendingOrders",JSON.stringify(pendingOrders));
+  currentOrder=[];
+  renderCurrent();
+  renderPending();
+  document.getElementById("statusMsg").textContent="Order moved to Pending!";
+  setTimeout(()=>document.getElementById("statusMsg").textContent="",2000);
+};
+
+function renderPending(){
+  const div=document.getElementById("pending-page");
+  div.innerHTML=pendingOrders.map((o,i)=>
+    `<div class="sale-card"><div><b>${o.time}</b></div>
+    <ul>${o.items.map(it=>`<li>${escapeHtml(it.name)} - ₱${it.price}</li>`).join("")}</ul>
+    <p><b>Total: ₱${o.total}</b></p>
+    <button class="save-btn" onclick="saveOrder(${i})">Save Order</button>
+    <button class="done-btn" onclick="markDone(${i})">Mark as Done</button>
+    </div>`
+  ).join("");
+}
+function saveOrder(i){
+  const order=pendingOrders[i];
+  if(!order)return;
+  salesOrders.push(order);
+  localStorage.setItem("salesLog",JSON.stringify(salesOrders));
+  renderSales();
+}
+function markDone(i){
+  const doneOrder=pendingOrders.splice(i,1)[0];
+  salesOrders.push(doneOrder);
+  localStorage.setItem("pendingOrders",JSON.stringify(pendingOrders));
+  localStorage.setItem("salesLog",JSON.stringify(salesOrders));
+  renderPending();renderSales();
+}
+
+function renderSales(){
+  const log=document.getElementById("sales-log");
+  log.innerHTML=salesOrders.map((o,i)=>
+    `<div class="sale-card"><div><strong>${o.time}</strong></div>
+    <ul>${o.items.map(it=>`<li>${escapeHtml(it.name)} - ₱${it.price}</li>`).join("")}</ul>
+    <p><b>Total: ₱${o.total}</b></p>
+    <button class="small-btn remove-btn" onclick="deleteSale(${i})">Remove</button>
+    </div>`
+  ).join("");
+}
+function deleteSale(i){
+  const pass=prompt("Enter password to delete:");
+  if(pass==="082705"){salesOrders.splice(i,1);localStorage.setItem("salesLog",JSON.stringify(salesOrders));renderSales();}
+}
+document.getElementById("clearAllBtn").onclick=()=>{
+  const pass=prompt("Enter password to CLEAR ALL:");
+  if(pass==="082705"){salesOrders=[];localStorage.removeItem("salesLog");renderSales();}
+};
+
+function showSection(id){
+  document.getElementById("counter").style.display="none";
+  document.getElementById("pendingPage").style.display="none";
+  document.getElementById("sales").style.display="none";
+  document.querySelectorAll("nav a").forEach(a=>a.classList.remove("active"));
+  if(id==="counter"){document.getElementById("counter").style.display="flex";document.getElementById("nav-counter").classList.add("active");}
+  else if(id==="pendingPage"){document.getElementById("pendingPage").style.display="block";document.getElementById("nav-pending").classList.add("active");renderPending();}
+  else{document.getElementById("sales").style.display="block";document.getElementById("nav-sales").classList.add("active");renderSales();}
+}
+renderPending();
+renderSales();
+</script>
+</body>
+</html>
